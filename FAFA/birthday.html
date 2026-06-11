@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>生日快乐 🎂</title>
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --deep:#020d1f;--navy:#071428;--blue1:#0d2040;--blue2:#1a3a6e;
+  --sky:#4fc3f7;--ice:#b3e5fc;--glow:#81d4fa;--white:#f0f8ff;--muted:#7bafd4;
+}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--deep);font-family:'Noto Sans SC',sans-serif;color:var(--white)}
+canvas#stars{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10;transition:opacity .7s ease,transform .7s ease}
+.screen.hidden{opacity:0;pointer-events:none;transform:scale(1.03)}
+.screen.slide-left{transform:translateX(-30px)}
+.screen.slide-right{transform:translateX(30px)}
+
+/* PASSWORD */
+#pw-screen{gap:2rem}
+.lock-icon{font-size:3.5rem;animation:floatY 3s ease-in-out infinite}
+@keyframes floatY{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.pw-title{font-family:'Ma Shan Zheng',serif;font-size:2rem;color:var(--ice);text-align:center;text-shadow:0 0 30px rgba(129,212,250,.7)}
+.pw-sub{font-size:.85rem;color:var(--muted);margin-top:-.8rem;letter-spacing:.1em;text-align:center}
+.pw-box{display:flex;flex-direction:column;align-items:center;gap:1rem}
+.pw-input{
+  background:rgba(13,32,64,.7);border:1px solid rgba(79,195,247,.35);border-radius:40px;
+  padding:.75rem 1.8rem;font-size:1.4rem;color:var(--white);text-align:center;outline:none;
+  letter-spacing:.4em;width:220px;transition:border-color .3s,box-shadow .3s;font-family:'Noto Sans SC',sans-serif;
+}
+.pw-input:focus{border-color:var(--sky);box-shadow:0 0 24px rgba(79,195,247,.3)}
+.pw-btn{
+  background:rgba(79,195,247,.12);border:1px solid rgba(79,195,247,.45);border-radius:40px;
+  padding:.65rem 2.4rem;color:var(--ice);font-size:.9rem;cursor:pointer;
+  transition:all .3s;letter-spacing:.12em;
+}
+.pw-btn:hover{background:rgba(79,195,247,.25);box-shadow:0 0 22px rgba(79,195,247,.35)}
+.pw-error{font-size:.8rem;color:#ef9a9a;height:1.2em;transition:opacity .3s;text-align:center}
+
+/* CAKE */
+#cake-screen{gap:1.2rem}
+.cake-wrap{position:relative;width:220px;height:220px}
+.cake-svg{width:100%;height:100%}
+.flame{transform-origin:50% 90%;animation:flicker .35s ease-in-out infinite alternate}
+@keyframes flicker{0%{transform:scaleX(1) scaleY(1) rotate(-1.5deg)}100%{transform:scaleX(.85) scaleY(1.12) rotate(1.5deg)}}
+.cake-title{font-family:'Ma Shan Zheng',serif;font-size:2.6rem;color:var(--ice);text-shadow:0 0 30px rgba(129,212,250,.7);text-align:center}
+.cake-msg{font-size:.92rem;color:var(--muted);text-align:center;max-width:340px;line-height:2;letter-spacing:.05em}
+.blow-btn{
+  margin-top:.6rem;background:transparent;border:1px solid rgba(79,195,247,.4);border-radius:40px;
+  padding:.6rem 1.8rem;color:var(--sky);font-size:.85rem;cursor:pointer;letter-spacing:.1em;
+  transition:all .3s;animation:pulse-border 2s infinite;
+}
+.blow-btn:hover{background:rgba(79,195,247,.15);box-shadow:0 0 22px rgba(79,195,247,.3)}
+@keyframes pulse-border{0%,100%{box-shadow:0 0 0 0 rgba(79,195,247,.3)}50%{box-shadow:0 0 0 8px rgba(79,195,247,.0)}}
+.particles-wrap{position:absolute;inset:0;pointer-events:none;overflow:visible}
+
+/* MENU */
+#menu-screen{gap:1.8rem}
+.menu-title{font-family:'Ma Shan Zheng',serif;font-size:1.5rem;color:var(--muted);letter-spacing:.15em}
+.menu-grid{display:flex;gap:1rem;flex-wrap:wrap;justify-content:center;max-width:780px;padding:0 1rem}
+.menu-card{
+  width:172px;background:rgba(13,32,64,.6);border:1px solid rgba(79,195,247,.18);
+  border-radius:20px;padding:1.6rem 1.2rem 1.4rem;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:.8rem;
+  transition:all .35s;backdrop-filter:blur(8px);text-align:center;
+}
+.menu-card:hover{border-color:rgba(79,195,247,.6);transform:translateY(-7px);box-shadow:0 14px 40px rgba(79,195,247,.18);background:rgba(26,58,110,.5)}
+.card-icon{font-size:2.2rem;line-height:1}
+.card-label{font-family:'Ma Shan Zheng',serif;font-size:1.15rem;color:var(--ice)}
+.card-desc{font-size:.72rem;color:var(--muted);line-height:1.65;letter-spacing:.03em}
+
+/* SUB SCREENS */
+.sub-screen{padding:1.6rem 2rem 2rem;overflow-y:auto;display:block}
+.sub-header{display:flex;align-items:center;gap:1rem;margin-bottom:1.6rem;padding-top:.3rem;position:sticky;top:0;background:rgba(2,13,31,.85);backdrop-filter:blur(6px);z-index:20;padding-bottom:.8rem}
+.back-btn{
+  background:rgba(13,32,64,.8);border:1px solid rgba(79,195,247,.22);border-radius:50px;
+  padding:.4rem 1.1rem;color:var(--muted);font-size:.78rem;cursor:pointer;transition:all .3s;white-space:nowrap;
+}
+.back-btn:hover{border-color:var(--sky);color:var(--sky)}
+.sub-title{font-family:'Ma Shan Zheng',serif;font-size:1.7rem;color:var(--ice);text-shadow:0 0 18px rgba(79,195,247,.4)}
+
+/* GIFT CATEGORIES */
+#gift-screen .gift-cats{display:flex;flex-direction:column;gap:.9rem;max-width:560px;margin:0 auto}
+.cat-card{
+  background:rgba(13,32,64,.65);border:1px solid rgba(79,195,247,.18);border-radius:16px;
+  padding:1.2rem 1.5rem;cursor:pointer;display:flex;align-items:center;gap:1.1rem;
+  transition:all .3s;backdrop-filter:blur(6px);
+}
+.cat-card:hover{border-color:rgba(79,195,247,.55);background:rgba(26,58,110,.5);transform:translateX(6px)}
+.cat-icon{font-size:2rem;flex-shrink:0}
+.cat-info h3{font-family:'Ma Shan Zheng',serif;font-size:1.15rem;color:var(--ice);margin-bottom:.2rem}
+.cat-info p{font-size:.75rem;color:var(--muted);line-height:1.6}
+.cat-arrow{margin-left:auto;color:rgba(79,195,247,.4);font-size:1.1rem;flex-shrink:0}
+
+/* GIFT DETAIL */
+#gift-detail-screen{padding:1.6rem 2rem 2rem;overflow-y:auto;display:block}
+.gift-items-list{display:flex;flex-direction:column;gap:2rem;max-width:600px;margin:0 auto}
+.gift-item-card{
+  background:rgba(13,32,64,.55);border:1px solid rgba(79,195,247,.14);border-radius:16px;
+  overflow:hidden;backdrop-filter:blur(4px);
+}
+.gift-photos{display:flex;gap:.6rem;padding:1rem 1rem .6rem;overflow-x:auto;scrollbar-width:none}
+.gift-photos::-webkit-scrollbar{display:none}
+.gift-photo{
+  min-width:130px;height:130px;border-radius:10px;border:1px solid rgba(79,195,247,.2);
+  overflow:hidden;background:rgba(7,20,40,.9);display:flex;align-items:center;justify-content:center;
+  font-size:3rem;flex-shrink:0;
+}
+.gift-photo img{width:100%;height:100%;object-fit:cover}
+.gift-info{padding:.8rem 1rem 1.1rem}
+.gift-info h3{font-family:'Ma Shan Zheng',serif;font-size:1.1rem;color:var(--sky);margin-bottom:.45rem}
+.gift-info p{font-size:.82rem;color:var(--muted);line-height:1.9;letter-spacing:.03em}
+
+/* GIFT LOCKED */
+.gift-locked{
+  max-width:420px;margin:1rem auto;
+  background:rgba(13,32,64,.7);border:1px solid rgba(79,195,247,.2);border-radius:20px;
+  padding:2.2rem 2rem;text-align:center;display:flex;flex-direction:column;align-items:center;gap:1.2rem;
+}
+.gift-locked .lock-big{font-size:3rem;animation:floatY 3s ease-in-out infinite}
+.gift-locked h3{font-family:'Ma Shan Zheng',serif;font-size:1.3rem;color:var(--ice)}
+.gift-locked p{font-size:.82rem;color:var(--muted);line-height:1.8}
+.gift-locked .pw-input{width:200px;font-size:1.2rem}
+
+/* DAYDREAM */
+.daydream-box{
+  max-width:560px;margin:0 auto;background:rgba(13,32,64,.6);
+  border:1px solid rgba(79,195,247,.15);border-radius:20px;padding:1.8rem 2rem;backdrop-filter:blur(6px);
+}
+.daydream-tabs{display:flex;gap:.6rem;margin-bottom:1.4rem}
+.dtab{
+  padding:.38rem .95rem;border-radius:30px;border:1px solid rgba(79,195,247,.22);
+  font-size:.78rem;cursor:pointer;color:var(--muted);transition:all .3s;background:transparent;
+}
+.dtab.active{background:rgba(79,195,247,.2);border-color:var(--sky);color:var(--sky)}
+.daydream-text{font-size:.9rem;color:var(--muted);line-height:2.1;letter-spacing:.04em;white-space:pre-wrap}
+.voice-area{display:flex;flex-direction:column;align-items:center;gap:1.3rem;padding:1rem 0}
+.voice-btn{
+  width:72px;height:72px;border-radius:50%;background:rgba(79,195,247,.12);
+  border:2px solid rgba(79,195,247,.4);display:flex;align-items:center;justify-content:center;
+  cursor:pointer;transition:all .3s;font-size:1.8rem;
+}
+.voice-btn:hover{background:rgba(79,195,247,.25);box-shadow:0 0 28px rgba(79,195,247,.3)}
+.voice-btn.playing{animation:ring 1.2s ease infinite}
+@keyframes ring{0%,100%{box-shadow:0 0 0 0 rgba(79,195,247,.5)}50%{box-shadow:0 0 0 14px rgba(79,195,247,.0)}}
+.voice-label{font-size:.78rem;color:var(--muted);letter-spacing:.08em}
+audio{display:none}
+
+/* MESSAGE */
+.msg-intro{font-size:.84rem;color:var(--muted);margin-bottom:1.3rem;text-align:center;max-width:500px;margin-left:auto;margin-right:auto;line-height:1.8}
+.msg-options{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:.7rem;max-width:620px;margin:0 auto 1.6rem}
+.msg-chip{
+  background:rgba(13,32,64,.7);border:1px solid rgba(79,195,247,.18);border-radius:12px;
+  padding:.8rem .9rem;font-size:.82rem;color:var(--muted);cursor:pointer;
+  transition:all .3s;text-align:center;line-height:1.55;
+}
+.msg-chip:hover{border-color:rgba(79,195,247,.55);color:var(--ice);background:rgba(26,58,110,.5)}
+.msg-chip.selected{border-color:var(--sky);color:var(--sky);background:rgba(79,195,247,.1)}
+.msg-custom{max-width:620px;margin:0 auto;display:flex;flex-direction:column;gap:.7rem}
+.msg-custom textarea{
+  background:rgba(13,32,64,.7);border:1px solid rgba(79,195,247,.18);border-radius:12px;
+  padding:.9rem;color:var(--white);font-size:.88rem;font-family:'Noto Sans SC',sans-serif;
+  resize:none;outline:none;line-height:1.8;transition:border-color .3s;
+}
+.msg-custom textarea:focus{border-color:rgba(79,195,247,.45)}
+.msg-custom textarea::placeholder{color:var(--muted)}
+.send-btn{
+  align-self:flex-end;background:rgba(79,195,247,.15);border:1px solid rgba(79,195,247,.45);
+  border-radius:30px;padding:.55rem 1.8rem;color:var(--ice);font-size:.82rem;cursor:pointer;
+  transition:all .3s;letter-spacing:.08em;
+}
+.send-btn:hover{box-shadow:0 0 20px rgba(79,195,247,.3);background:rgba(79,195,247,.28)}
+.send-success{display:none;text-align:center;padding:1.2rem;font-size:.9rem;color:var(--sky);animation:fadeIn .5s}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.saved-panel{max-width:620px;margin:1.4rem auto 0;border-top:1px solid rgba(79,195,247,.1);padding-top:1rem}
+.saved-title{font-size:.72rem;color:rgba(79,195,247,.4);letter-spacing:.15em;margin-bottom:.7rem;text-transform:uppercase}
+.saved-list{display:flex;flex-direction:column;gap:.45rem}
+.saved-item{font-size:.8rem;color:rgba(123,175,212,.6);padding:.45rem .75rem;border-left:2px solid rgba(79,195,247,.2);line-height:1.7}
+.saved-empty{font-size:.78rem;color:rgba(79,195,247,.25);font-style:italic}
+
+/* FILM */
+#film-screen{padding:1.6rem 1.4rem 2rem;overflow-y:auto;display:block}
+.film-intro{font-size:.84rem;color:var(--muted);text-align:center;margin:0 auto 1.8rem;max-width:440px;line-height:1.8}
+.film-strip{display:flex;flex-direction:column;gap:1.4rem;max-width:560px;margin:0 auto}
+.film-frame{
+  background:rgba(13,32,64,.55);border:1px solid rgba(79,195,247,.14);
+  border-radius:16px;overflow:hidden;backdrop-filter:blur(4px);
+}
+.film-num{
+  font-size:.68rem;color:rgba(79,195,247,.35);letter-spacing:.18em;
+  padding:.75rem 1rem .4rem;
+}
+.film-photo{
+  width:100%;min-height:80px;
+  background:rgba(7,20,40,.9);display:flex;align-items:center;justify-content:center;
+  font-size:5rem;padding:1.2rem 0;
+}
+.film-photo img{width:100%;height:auto;display:block}
+.film-photo video{width:100%;height:auto;display:block;background:#000}
+.film-photo:has(video){padding:0;display:block}
+.film-text{padding:.9rem 1.1rem 1.1rem;display:flex;flex-direction:column;gap:.45rem}
+.film-date{font-size:.7rem;color:rgba(79,195,247,.45);letter-spacing:.1em}
+.film-caption{font-size:.86rem;color:var(--muted);line-height:1.85;letter-spacing:.04em}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(79,195,247,.18);border-radius:4px}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+
+<!-- ====== SCREEN 1: PASSWORD ====== -->
+<div class="screen" id="pw-screen">
+  <div class="lock-icon">🔮</div>
+  <p class="pw-title">输入密码，打开惊喜</p>
+  <p class="pw-sub">你知道密码的</p>
+  <div class="pw-box">
+    <input class="pw-input" id="pw-input" type="password" maxlength="10" placeholder="····" autocomplete="off">
+    <button class="pw-btn" onclick="checkPw()">进入 →</button>
+    <span class="pw-error" id="pw-error">&nbsp;</span>
+  </div>
+</div>
+
+<!-- ====== SCREEN 2: CAKE ====== -->
+<div class="screen hidden" id="cake-screen">
+  <div class="cake-wrap">
+    <div class="particles-wrap" id="cake-particles"></div>
+    <svg class="cake-svg" viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg" id="cake-svg">
+      <defs>
+        <linearGradient id="cg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1a3a6e"/><stop offset="100%" stop-color="#0d2040"/></linearGradient>
+        <linearGradient id="cg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4fc3f7"/><stop offset="100%" stop-color="#29b6f6"/></linearGradient>
+        <linearGradient id="cg3" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#81d4fa"/><stop offset="100%" stop-color="#4fc3f7"/></linearGradient>
+      </defs>
+      <ellipse cx="110" cy="190" rx="76" ry="10" fill="rgba(79,195,247,0.1)"/>
+      <rect x="42" y="140" width="136" height="48" rx="6" fill="url(#cg1)" stroke="rgba(79,195,247,0.3)" stroke-width="1.2"/>
+      <path d="M52,140 Q58,130 64,140 Q70,130 76,140 Q82,130 88,140 Q94,130 100,140 Q106,130 112,140 Q118,130 124,140 Q130,130 136,140 Q142,130 148,140 Q154,130 160,140 Q166,130 172,140" fill="none" stroke="url(#cg2)" stroke-width="11" stroke-linecap="round"/>
+      <rect x="52" y="98" width="116" height="46" rx="6" fill="url(#cg1)" stroke="rgba(79,195,247,0.28)" stroke-width="1.2"/>
+      <path d="M62,98 Q68,88 74,98 Q80,88 86,98 Q92,88 98,98 Q104,88 110,98 Q116,88 122,98 Q128,88 134,98 Q140,88 146,98 Q152,88 158,98" fill="none" stroke="url(#cg3)" stroke-width="9" stroke-linecap="round"/>
+      <circle cx="72" cy="163" r="3.8" fill="rgba(129,212,250,0.55)"/>
+      <circle cx="110" cy="163" r="3.8" fill="rgba(129,212,250,0.55)"/>
+      <circle cx="148" cy="163" r="3.8" fill="rgba(129,212,250,0.55)"/>
+      <circle cx="91" cy="121" r="3.2" fill="rgba(179,229,252,0.55)"/>
+      <circle cx="129" cy="121" r="3.2" fill="rgba(179,229,252,0.55)"/>
+      <rect x="103" y="62" width="14" height="36" rx="3" fill="#1a3a6e" stroke="rgba(79,195,247,0.45)" stroke-width="1.2"/>
+      <rect x="103" y="62" width="14" height="7" rx="2" fill="rgba(79,195,247,0.35)"/>
+      <line x1="110" y1="62" x2="110" y2="55" stroke="#90a4ae" stroke-width="1.5" stroke-linecap="round"/>
+      <g class="flame" id="flame-group">
+        <ellipse cx="110" cy="47" rx="7.5" ry="11" fill="#ffd54f" opacity=".88"/>
+        <ellipse cx="110" cy="49" rx="4.5" ry="7" fill="#fff59d" opacity=".9"/>
+        <ellipse cx="110" cy="45" rx="9" ry="13" fill="rgba(255,213,79,0.3)"/>
+      </g>
+    </svg>
+  </div>
+  <p class="cake-title" id="cake-title">生日快乐 🎂</p>
+  <p class="cake-msg" id="cake-msg">愿你今天的每一刻都充满惊喜<br>愿所有美好都如约而至<br>生日快乐，发发大帅哥 ✨</p>
+  <button class="blow-btn" id="blow-btn" onclick="blowCandle()">🌬️ 许个愿，吹蜡烛</button>
+</div>
+
+<!-- ====== SCREEN 3: MENU ====== -->
+<div class="screen hidden" id="menu-screen">
+  <p class="menu-title">选一个打开吧 ↓</p>
+  <div class="menu-grid">
+    <div class="menu-card" onclick="openGiftLock()">
+      <div class="card-icon">🎁</div>
+      <div class="card-label">礼物说明书</div>
+      <div class="card-desc">小心意<br>礼物到了再拆</div>
+    </div>
+    <div class="menu-card" onclick="goTo('daydream-screen')">
+      <div class="card-icon">🌙</div>
+      <div class="card-label">发呆碎碎念</div>
+      <div class="card-desc">文字版 / 语音版<br>想说给你听的话</div>
+    </div>
+    <div class="menu-card" onclick="goTo('message-screen')">
+      <div class="card-icon">💌</div>
+      <div class="card-label">你想说的话</div>
+      <div class="card-desc">选一句，或自己写<br>我会看到的</div>
+    </div>
+    <div class="menu-card" onclick="goTo('film-screen')">
+      <div class="card-icon">🎞️</div>
+      <div class="card-label">时光胶卷</div>
+      <div class="card-desc">一些值得留住的<br>小小瞬间</div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== SCREEN 4: GIFT CATEGORIES ====== -->
+<div class="screen hidden sub-screen" id="gift-screen">
+  <div class="sub-header">
+    <button class="back-btn" onclick="goTo('menu-screen')">← 返回</button>
+    <span class="sub-title">🎁 礼物说明书</span>
+  </div>
+  <div class="gift-cats" id="gift-cats-list">
+    <div class="cat-card" onclick="openGiftCat(0)">
+      <div class="cat-icon">🎨</div>
+      <div class="cat-info">
+        <h3>手工数字油画</h3>
+        <p>一笔一划都是心意，亲手画给你的</p>
+      </div>
+      <div class="cat-arrow">›</div>
+    </div>
+    <div class="cat-card" onclick="openGiftCat(1)">
+      <div class="cat-icon">🌿</div>
+      <div class="cat-info">
+        <h3>护嗓 &amp; 助眠</h3>
+        <p>好好休息，好好爱护自己的嗓子</p>
+      </div>
+      <div class="cat-arrow">›</div>
+    </div>
+    <div class="cat-card" onclick="openGiftCat(2)">
+      <div class="cat-icon">🍬</div>
+      <div class="cat-info">
+        <h3>小零食</h3>
+        <p>你说过喜欢的，我吃过好吃的，还有学校独家</p>
+      </div>
+      <div class="cat-arrow">›</div>
+    </div>
+    <div class="cat-card" onclick="openGiftCat(3)">
+      <div class="cat-icon">🎲</div>
+      <div class="cat-info">
+        <h3>整蛊小玩具</h3>
+        <p>嘿嘿，收到的时候记得小心</p>
+      </div>
+      <div class="cat-arrow">›</div>
+    </div>
+  </div>
+
+  <!-- 礼物加密弹层 -->
+  <div class="gift-locked" id="gift-locked-box" style="display:none">
+    <div class="lock-big">📦</div>
+    <h3>礼物还在路上</h3>
+    <p>等快递到了再打开哦<br>输入礼物密码才能看说明书</p>
+    <input class="pw-input" id="gift-pw-input" type="password" maxlength="10" placeholder="····" autocomplete="off">
+    <button class="pw-btn" onclick="checkGiftPw()">打开 →</button>
+    <span class="pw-error" id="gift-pw-error">&nbsp;</span>
+    <button class="back-btn" style="margin-top:.3rem" onclick="goTo('menu-screen')">取消，先回去</button>
+  </div>
+</div>
+
+<!-- ====== SCREEN 5: GIFT DETAIL ====== -->
+<div class="screen hidden sub-screen" id="gift-detail-screen">
+  <div class="sub-header">
+    <button class="back-btn" onclick="goTo('gift-screen')">← 返回分类</button>
+    <span class="sub-title" id="detail-title">🎨 手工数字油画</span>
+  </div>
+  <div class="gift-items-list" id="gift-items-list"></div>
+</div>
+
+<!-- ====== SCREEN 6: DAYDREAM ====== -->
+<div class="screen hidden sub-screen" id="daydream-screen">
+  <div class="sub-header">
+    <button class="back-btn" onclick="goTo('menu-screen')">← 返回</button>
+    <span class="sub-title">🌙 发呆碎碎念</span>
+  </div>
+  <div class="daydream-box">
+    <div class="daydream-tabs">
+      <button class="dtab active" onclick="switchTab('text',this)">📝 文字版</button>
+      <button class="dtab" onclick="switchTab('voice',this)">🎙️ 语音版</button>
+    </div>
+    <div id="tab-text">
+      <p class="daydream-text">当知道你生日的时候，就在想为你准备什么礼物呢？问你最想要什么样的，你这个狗东西说什么都想要！那好吧，也就一年一次，能怎么办呢，宠着呗～
+
+碎碎念的东西实在是太多了，首先感谢相遇，让我拥有这些，不管是开心的还是难过的回忆~
+
+其次，谢谢你能够随时察觉到我不开心的小情绪，来安慰我；
+
+最后，希望我们能走得久一点再久一点～祝你暴富也祝我暴富！太多了，就说这些吧！
+
+生日快乐，亲爱的发发~🌊</p>
+    </div>
+    <div id="tab-voice" style="display:none">
+      <div class="voice-area">
+        <div class="voice-btn" id="voice-btn" onclick="toggleVoice()">▶</div>
+        <span class="voice-label" id="voice-label">点击播放语音</span>
+        <audio id="voice-audio" src="imgs/有点甜.mp4"></audio>
+        <p style="font-size:.75rem;color:rgba(79,195,247,.3);text-align:center;margin-top:.3rem;line-height:1.7"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== SCREEN 7: MESSAGE ====== -->
+<div class="screen hidden sub-screen" id="message-screen">
+  <div class="sub-header">
+    <button class="back-btn" onclick="goTo('menu-screen')">← 返回</button>
+    <span class="sub-title">💌 你想说的话</span>
+  </div>
+  <p class="msg-intro">选一句，或者在下面自己写，我能看到的 🌊</p>
+  <div class="msg-options">
+    <div class="msg-chip" onclick="selectMsg(this,'谢谢你做的这一切，我很感动')">谢谢你做的这一切，我很感动 🥹</div>
+    <div class="msg-chip" onclick="selectMsg(this,'哇，我超喜欢！你最好了 💙')">哇，我超喜欢！你最好了 💙</div>
+    <div class="msg-chip" onclick="selectMsg(this,'网页好好看，你花了多长时间？')">网页好好看，你花了多长时间？</div>
+    <div class="msg-chip" onclick="selectMsg(this,'你是世界上最好的朋友！')">你是世界上最好的朋友！</div>
+    <div class="msg-chip" onclick="selectMsg(this,'我要截图留着 😭✨')">我要截图留着 😭✨</div>
+    <div class="msg-chip" onclick="selectMsg(this,'想说……还没想好，给我一秒')">想说……还没想好，给我一秒</div>
+  </div>
+  <div class="msg-custom">
+    <textarea id="msg-input" rows="4" placeholder="或者直接写，任何话都可以…"></textarea>
+    <button class="send-btn" onclick="sendMsg()">发送给我 →</button>
+  </div>
+  <div class="send-success" id="send-success">✨ 已经收到啦，谢谢你告诉我 🌊</div>
+  <div class="saved-panel" id="saved-panel">
+    <p class="saved-title">留言记录</p>
+    <div class="saved-list" id="saved-list"><p class="saved-empty">暂时还没有留言</p></div>
+  </div>
+</div>
+
+<!-- ====== SCREEN 8: FILM ====== -->
+<div class="screen hidden sub-screen" id="film-screen">
+  <div class="sub-header">
+    <button class="back-btn" onclick="goTo('menu-screen')">← 返回</button>
+    <span class="sub-title">🎞️ 时光胶卷</span>
+  </div>
+  <p class="film-intro">一些小小的瞬间，值得被好好留住</p>
+  <div class="film-strip">
+
+    <div class="film-frame">
+      <div class="film-num">01</div>
+      <div class="film-photo"><img src="imgs/2025.12.11.jpg" alt=""></div>
+      <div class="film-text">
+        <div class="film-date">2025.12.11</div>
+        <div class="film-caption">被你发现是我了，那发呆就是你的了！</div>
+      </div>
+    </div>
+
+    <div class="film-frame">
+      <div class="film-num">02</div>
+      <div class="film-photo"><img src="imgs/2025.12.13.jpg" alt=""></div>
+      <div class="film-text">
+        <div class="film-date">2025.12.13</div>
+        <div class="film-caption">当时在想，这个人在说什么，好傻啊</div>
+      </div>
+    </div>
+
+    <div class="film-frame">
+      <div class="film-num">03</div>
+      <div class="film-photo">
+  <video src="imgs/跨年.mp4" controls style="width:100%;height:auto;display:block"></video>
+</div>
+      <div class="film-text">
+        <div class="film-date">2026.1.1</div>
+        <div class="film-caption">第一次一起跨年，当时卡的要死！心里想这死手快点快点啊！（第一首歌是唱给我的哦~希望明年也是！）</div>
+      </div>
+    </div>
+
+    <div class="film-frame">
+      <div class="film-num">03</div>
+      <div class="film-photo"><img src="imgs/2026.1.29.jpg" alt=""></div>
+      <div class="film-text">
+        <div class="film-date">2026.1.29</div>
+        <div class="film-caption">真正的第一次陪你打活动，虽然下来了，但是越来越厉害咯！</div>
+      </div>
+    </div>
+
+    <div class="film-frame">
+      <div class="film-num">04</div>
+      <div class="film-photo"><img src="imgs/2026.2.15.jpg" alt=""></div>
+      <div class="film-text">
+        <div class="film-date">2026.2.15</div>
+        <div class="film-caption">第二次陪你打活动，虽然没扔很多，但是你第一次在第一的位置呆了那么久哦~</div>
+      </div>
+    </div>
+
+    <div class="film-frame">
+      <div class="film-num">03</div>
+      <div class="film-photo"><img src="imgs/2026.2.22.jpg" alt=""></div>
+      <div class="film-text">
+        <div class="film-date">2026.2.22</div>
+        <div class="film-caption">都怪那个一股白酒味的葡萄酒，莫名就很想你，然后稀里糊涂的又陪你打了一次活动，这次记忆不太清晰了</div>
+      </div>
+    </div>
+
+    <div class="film-frame">
+      <div class="film-num">03</div>
+      <div class="film-photo"><img src="imgs/2026.3.jpg" alt=""></div>
+      <div class="film-text">
+        <div class="film-date">2026.3月</div>
+        <div class="film-caption">三月是你投喂我，我投喂你的一个月~</div>
+      </div>
+    </div>
+
+    <div class="film-frame">
+      <div class="film-num">03</div>
+      <div class="film-photo"><img src="imgs/2026.4.png" alt=""></div>
+      <div class="film-text">
+        <div class="film-date">2026.4月</div>
+        <div class="film-caption">四月是你做百万的一个月，也是我为你骄傲的一个月，当然也是我最难受的一个月。最可恨的就是你把我让你学的卡点先给芽芽听了！最最最可恨，没有之一！</div>
+      </div>
+    </div>
+
+    <div class="film-frame">
+      <div class="film-num">03</div>
+      <div class="film-photo"><img src="imgs/2026.5.png" alt=""></div>
+      <div class="film-text">
+        <div class="film-date">2026.5月</div>
+        <div class="film-caption">没有以前的惊心动魄，只有一直的陪伴，这个月升了16级，但也是我最动摇的一个月，或许你不再需要我，或许我也该退场……</div>
+      </div>
+    </div>
+    
+    <div class="film-frame">
+      <div class="film-num">03</div>
+      <div class="film-photo">
+  <video src="imgs/2026.6.mp4" controls style="width:100%;height:auto;display:block"></video>
+</div>
+      <div class="film-text">
+        <div class="film-date">2026.6月</div>
+        <div class="film-caption">六月，你的生日，我想也算是非常重要的一个月咯~</div>
+      </div>
+    </div>
+
+    <div class="film-frame">
+      <div class="film-num">03</div>
+      <div class="film-photo">✨</div>
+      <div class="film-text">
+        <div class="film-date">未来</div>
+        <div class="film-caption">有没有未来呢？应该有的吧，如果有的话，那就时常记录吧~</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ========== STARS & METEORS ==========
+const canvas = document.getElementById('stars');
+const ctx = canvas.getContext('2d');
+let stars=[], meteors=[];
+
+function resizeCanvas(){canvas.width=window.innerWidth;canvas.height=window.innerHeight}
+resizeCanvas();
+window.addEventListener('resize',resizeCanvas);
+
+for(let i=0;i<220;i++){
+  stars.push({
+    x:Math.random()*canvas.width,
+    y:Math.random()*canvas.height,
+    r:Math.random()*1.5+0.15,
+    a:Math.random(),
+    da:(Math.random()*.009+.002)*(Math.random()<.5?1:-1)
+  });
+}
+
+// 生成流星：不同大小、速度、角度，更密集更动态
+function spawnMeteor(){
+  const type = Math.random();
+  meteors.push({
+    x: Math.random()*canvas.width*1.3 - canvas.width*0.15,
+    y: Math.random()*canvas.height*0.55,
+    len: type<0.3 ? (Math.random()*40+20) : type<0.7 ? (Math.random()*80+50) : (Math.random()*130+80),
+    speed: type<0.3 ? (Math.random()*5+3) : type<0.7 ? (Math.random()*9+6) : (Math.random()*14+10),
+    angle: Math.PI/5 + (Math.random()-.5)*.35,
+    life:1,
+    decay: type<0.3 ? (Math.random()*.05+.04) : type<0.7 ? (Math.random()*.03+.02) : (Math.random()*.02+.012),
+    width: type<0.3 ? 1 : type<0.7 ? 1.5 : 2.2
+  });
+}
+
+// 密集流星：平均每1.2秒一颗，偶尔连发
+setInterval(spawnMeteor, 1200);
+setInterval(()=>{if(Math.random()<0.45){spawnMeteor();setTimeout(spawnMeteor,200+Math.random()*300)}},3000);
+// 初始生成几颗避免空白
+for(let i=0;i<5;i++) setTimeout(spawnMeteor, i*400);
+
+function drawStars(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  stars.forEach(s=>{
+    s.a+=s.da;
+    if(s.a<=0||s.a>=1) s.da*=-1;
+    ctx.beginPath();
+    ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+    ctx.fillStyle=`rgba(179,229,252,${s.a})`;
+    ctx.fill();
+  });
+  meteors=meteors.filter(m=>{
+    const vx=Math.cos(m.angle)*m.speed;
+    const vy=Math.sin(m.angle)*m.speed;
+    const tailLen=m.len/m.speed;
+    const grad=ctx.createLinearGradient(m.x,m.y,m.x-vx*tailLen,m.y-vy*tailLen);
+    grad.addColorStop(0,`rgba(179,229,252,${m.life})`);
+    grad.addColorStop(0.3,`rgba(129,212,250,${m.life*0.6})`);
+    grad.addColorStop(1,`rgba(79,195,247,0)`);
+    ctx.beginPath();
+    ctx.moveTo(m.x,m.y);
+    ctx.lineTo(m.x-vx*tailLen,m.y-vy*tailLen);
+    ctx.strokeStyle=grad;
+    ctx.lineWidth=m.width;
+    ctx.lineCap='round';
+    ctx.stroke();
+    // 头部光点
+    ctx.beginPath();
+    ctx.arc(m.x,m.y,m.width*.9,0,Math.PI*2);
+    ctx.fillStyle=`rgba(220,240,255,${m.life*0.8})`;
+    ctx.fill();
+    m.x+=vx; m.y+=vy; m.life-=m.decay;
+    return m.life>0 && m.x<canvas.width+200 && m.y<canvas.height+200;
+  });
+  requestAnimationFrame(drawStars);
+}
+drawStars();
+
+// ========== PASSWORD ==========
+const PASSWORD = '0612';        // ← 主密码
+const GIFT_PASSWORD = '20251213';   // ← 礼物密码（礼物到了告诉他）
+
+document.getElementById('pw-input').addEventListener('keydown',e=>{if(e.key==='Enter')checkPw()});
+document.getElementById('gift-pw-input').addEventListener('keydown',e=>{if(e.key==='Enter')checkGiftPw()});
+
+function checkPw(){
+  const v=document.getElementById('pw-input').value;
+  const err=document.getElementById('pw-error');
+  if(v===PASSWORD){err.innerHTML='&nbsp;';goTo('cake-screen');}
+  else{
+    err.textContent='密码不对，再想想~';
+    const inp=document.getElementById('pw-input');
+    inp.style.borderColor='rgba(239,154,154,.65)';
+    setTimeout(()=>inp.style.borderColor='rgba(79,195,247,.35)',1300);
+  }
+}
+
+let giftUnlocked = false;
+
+function openGiftLock(){
+  if(giftUnlocked){
+    goTo('gift-screen');
+    return;
+  }
+  goTo('gift-screen');
+  document.getElementById('gift-cats-list').style.display='none';
+  document.getElementById('gift-locked-box').style.display='flex';
+  document.getElementById('gift-pw-input').value='';
+  document.getElementById('gift-pw-error').innerHTML='&nbsp;';
+}
+
+function openGiftCat(idx){
+  showGiftDetail(idx);
+}
+
+function checkGiftPw(){
+  const v=document.getElementById('gift-pw-input').value;
+  const err=document.getElementById('gift-pw-error');
+  if(v===GIFT_PASSWORD){
+    giftUnlocked=true;
+    document.getElementById('gift-locked-box').style.display='none';
+    document.getElementById('gift-cats-list').style.display='flex';
+  } else {
+    err.textContent='密码不对，等礼物到了再问我~';
+    const inp=document.getElementById('gift-pw-input');
+    inp.style.borderColor='rgba(239,154,154,.65)';
+    setTimeout(()=>inp.style.borderColor='rgba(79,195,247,.35)',1300);
+  }
+}
+
+// ========== GIFT DATA ==========
+// 在这里填写你的礼物内容，photos 里放 emoji 占位或图片 URL
+const giftData = [
+  {
+    title:'🎨 手工数字油画',
+    items:[
+      {
+        name:'拒绝焦虑',
+        photos: ['imgs/油画.jpg'],
+        desc:'陪伴的半年里，看到过你的高光时刻，也见过你焦虑低谷的时候，希望保持开心，拒绝焦虑！有点小瑕疵~请忽略~（PS:你前几天问我在赶什么工，就是这个咯，还有外面的相框也是我组装的！夸我！）'
+      }
+    ]
+  },
+  {
+    title:'🌿 护嗓 & 助眠',
+    items:[
+      {
+        name:'秋梨膏&龙角散',
+        photos:['imgs/秋梨膏.jpg','imgs/龙角散.jpg'],
+        desc:'我做了好久的攻略，网上说有作用，不知道真假，先试试看吧~秋梨膏每天弄一点泡水喝（网上说一盒很少，所以买了三盒，慢慢喝吧！），薄荷糖急救吃一吃，不要经常吃！还是要多休息，多喝水哦~'
+      },
+      {
+        name:'安神补脑液',
+        photos:['imgs/安神.jpg'],
+        desc:'不是补脑！是安神！经常失眠可不太行，试试这个有用没，这个也是我刷视频看到的，不知道是不是智商税，先喝了再说。希望你每天都睡得很香~'
+      }
+    ]
+  },
+  {
+    title:'🍬 小零食',
+    items:[
+      {
+        name:'牛肉干&酸奶',
+        photos:['imgs/牛肉干.jpg','imgs/酸奶.jpg'],
+        desc:'之前你说这个牛肉干好吃，又买了一袋；酸奶不知道你喜欢什么口味的，就买了两个口味的，赶紧喝了哦，不然过期了！如果哪天心情不是很美丽，那就喝点微醺~（之前说让我请你喝，也是让你喝上了）但是喝完喝点旺仔牛奶，还是小朋友，少喝！'
+      },
+      {
+        name:'手撕鸡架&其他小零食',
+        photos:['imgs/手撕鸡架.jpg'],
+        desc:'手撕鸡架开袋即食的，把内脏啥的弄掉，佐料看你口味，不要加太多了，不合适再加，不然会太咸了（踩坑版经验）我自己吃了觉得还不错，分享给你。其他的小零食就是我喜欢的咯~嘿嘿~'
+      },
+      {
+        name:'云南大学专属鲜花饼',
+        photos:['imgs/云大鲜花饼.jpg'],
+        desc:'这个是我们学校才有的，外面买不到哦，留着慢慢吃。'
+      }
+    ]
+  },
+  {
+    title:'🎲 小玩具',
+    items:[
+      {
+        name:'生日快乐小玩偶',
+        photos:['imgs/生日快乐玩偶.jpg'],
+        desc:'生日当然要有生日快乐小玩偶咯~请捏着它的红色头用力甩。'
+      },
+      {
+        name:'鲜花',
+        photos:['imgs/花.jpg'],
+        desc:'以为是薯片吧~被我骗到了，其实是一朵花，我打开闻了一下，有点香香的~😏'
+      }
+    ]
+  }
+];
+
+function showGiftDetail(idx){
+  const cat = giftData[idx];
+  document.getElementById('detail-title').textContent = cat.title;
+  const list = document.getElementById('gift-items-list');
+  list.innerHTML = cat.items.map(item=>`
+    <div class="gift-item-card">
+      <div class="gift-photos">
+        ${item.photos.map(p=>{
+          const isImg = p.startsWith('http')||p.startsWith('/')||/\.(jpg|jpeg|png|gif|webp|avif)$/i.test(p);
+          return isImg ? `<div class="gift-photo"><img src="${p}" alt=""></div>` : `<div class="gift-photo">${p}</div>`;
+        }).join('')}
+      </div>
+      <div class="gift-info">
+        <h3>${item.name}</h3>
+        <p>${item.desc}</p>
+      </div>
+    </div>
+  `).join('');
+  goTo('gift-detail-screen');
+}
+
+// ========== SCREEN TRANSITIONS ==========
+let currentScreen='pw-screen';
+function goTo(id){
+  document.getElementById(currentScreen).classList.add('hidden');
+  document.getElementById(id).classList.remove('hidden');
+  currentScreen=id;
+  if(id==='message-screen') loadSaved();
+  // 进礼物分类时，根据解锁状态决定显示
+  if(id==='gift-screen'){
+    if(giftUnlocked){
+      document.getElementById('gift-locked-box').style.display='none';
+      document.getElementById('gift-cats-list').style.display='flex';
+    } else {
+      document.getElementById('gift-cats-list').style.display='none';
+      document.getElementById('gift-locked-box').style.display='flex';
+    }
+  }
+  // 滚动到顶部
+  const el=document.getElementById(id);
+  if(el) el.scrollTop=0;
+}
+
+// ========== BLOW CANDLE ==========
+function blowCandle(){
+  const flame=document.getElementById('flame-group');
+  flame.style.transition='opacity .5s';
+  flame.style.opacity='0';
+  launchConfetti();
+  const btn=document.getElementById('blow-btn');
+  btn.textContent='✨ 愿望成真！';
+  btn.style.animation='none';
+  setTimeout(()=>{
+    btn.style.display='none';
+    document.getElementById('cake-title').textContent='🎉 愿望已送出！';
+    document.getElementById('cake-msg').innerHTML='愿一切如你所愿<br>生日快乐，我的朋友 🌊';
+  },600);
+  setTimeout(()=>goTo('menu-screen'),3400);
+}
+
+function launchConfetti(){
+  const wrap=document.getElementById('cake-particles');
+  const colors=['#4fc3f7','#b3e5fc','#fff9c4','#f48fb1','#a5d6a7','#ce93d8'];
+  for(let i=0;i<50;i++){
+    const p=document.createElement('div');
+    const c=colors[Math.floor(Math.random()*colors.length)];
+    const angle=Math.random()*Math.PI*2;
+    const dist=70+Math.random()*90;
+    const size=3+Math.random()*7;
+    Object.assign(p.style,{
+      position:'absolute',left:'50%',top:'30%',
+      width:size+'px',height:size+'px',
+      background:c,borderRadius:Math.random()<.5?'50%':'3px',
+      pointerEvents:'none',transform:'translate(-50%,-50%)',
+      animation:`cf${i} 1.8s ease-out forwards`,opacity:'1'
+    });
+    const kf=`@keyframes cf${i}{0%{transform:translate(-50%,-50%) scale(1) rotate(0deg);opacity:1}100%{transform:translate(calc(-50% + ${Math.cos(angle)*dist}px),calc(-50% + ${Math.sin(angle)*dist}px)) scale(0) rotate(${Math.random()*360}deg);opacity:0}}`;
+    const s=document.createElement('style');s.textContent=kf;document.head.appendChild(s);
+    wrap.appendChild(p);
+  }
+}
+
+// ========== DAYDREAM ==========
+function switchTab(tab,btn){
+  document.querySelectorAll('.dtab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-text').style.display=tab==='text'?'block':'none';
+  document.getElementById('tab-voice').style.display=tab==='voice'?'block':'none';
+}
+
+let playing=false;
+const audio=document.getElementById('voice-audio');
+audio.addEventListener('ended',()=>{
+  playing=false;
+  document.getElementById('voice-btn').textContent='▶';
+  document.getElementById('voice-btn').classList.remove('playing');
+  document.getElementById('voice-label').textContent='点击播放语音';
+});
+function toggleVoice(){
+  if(!audio.src||audio.src===window.location.href){
+    document.getElementById('voice-label').textContent='请先上传语音文件~';return;
+  }
+  if(playing){
+    audio.pause();playing=false;
+    document.getElementById('voice-btn').textContent='▶';
+    document.getElementById('voice-btn').classList.remove('playing');
+    document.getElementById('voice-label').textContent='已暂停';
+  } else {
+    audio.play();playing=true;
+    document.getElementById('voice-btn').textContent='❚❚';
+    document.getElementById('voice-btn').classList.add('playing');
+    document.getElementById('voice-label').textContent='播放中…';
+  }
+}
+
+// ========== MESSAGE ==========
+function selectMsg(el,text){
+  document.querySelectorAll('.msg-chip').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('msg-input').value=text;
+}
+function sendMsg(){
+  const text=document.getElementById('msg-input').value.trim();
+  if(!text)return;
+  const saved=JSON.parse(localStorage.getItem('bday-msgs')||'[]');
+  saved.push({text,time:new Date().toLocaleString('zh-CN')});
+  localStorage.setItem('bday-msgs',JSON.stringify(saved));
+  document.getElementById('msg-input').value='';
+  document.querySelectorAll('.msg-chip').forEach(c=>c.classList.remove('selected'));
+  const suc=document.getElementById('send-success');
+  suc.style.display='block';
+  setTimeout(()=>suc.style.display='none',3500);
+  loadSaved();
+}
+function loadSaved(){
+  const saved=JSON.parse(localStorage.getItem('bday-msgs')||'[]');
+  const list=document.getElementById('saved-list');
+  if(!saved.length){list.innerHTML='<p class="saved-empty">暂时还没有留言</p>';return;}
+  list.innerHTML=saved.map(m=>`<div class="saved-item"><span style="color:rgba(79,195,247,.45);font-size:.7rem;margin-right:.5rem">${m.time}</span><span>${m.text}</span></div>`).join('');
+}
+</script>
+</body>
+</html>
